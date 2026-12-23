@@ -1,0 +1,35 @@
+services:
+  webserver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: codealpha-cicd-webserver:local
+
+    container_name: codealpha-cicd-webserver
+
+    ports:
+      - "127.0.0.1:8081:8080"
+
+    restart: unless-stopped
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 128m
+    cpus: "0.50"
+    pids_limit: 100
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
