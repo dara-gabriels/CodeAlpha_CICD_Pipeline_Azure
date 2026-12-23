@@ -1,0 +1,66 @@
+
+# Azure CI/CD Pipeline
+# CodeAlpha Task 1
+
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  imageName: codealpha-cicd-webserver
+  containerName: cicd-pipeline-test
+
+steps:
+  # Step 1: Check out source code
+  - checkout: self
+
+  # Step 2: Verify Docker availability
+  - script: |
+      docker --version
+      docker info
+    displayName: 'Verify Docker Environment'
+
+  # Step 3: Build Docker image
+  - script: |
+      docker build \
+        --tag $(imageName):$(Build.BuildId) \
+        --tag $(imageName):latest \
+        .
+    displayName: 'Build Docker Image'
+
+  # Step 4: Run and validate the application
+  - script: |
+      set -e
+
+      docker run -d \
+        --name $(containerName) \
+        -p 8080:8080 \
+        $(imageName):$(Build.BuildId)
+
+      echo "Waiting for application to become healthy..."
+
+      for attempt in $(seq 1 30); do
+        if curl --fail --silent http://localhost:8080/health; then
+          echo ""
+          echo "Application health check passed."
+          exit 0
+        fi
+
+        sleep 2
+      done
+
+      echo "Application health check failed."
+      docker logs $(containerName)
+      exit 1
+    displayName: 'Test Container Health'
+
+  # Step 5: Clean up test container
+  - script: |
+      docker rm -f $(containerName) || true
+    condition: always()
+    displayName: 'Clean Up Test Container'
+
