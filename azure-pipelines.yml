@@ -38,13 +38,13 @@ steps:
 
       docker run -d \
         --name $(containerName) \
-        -p 8080:8080 \
+        -p 127.0.0.1:18080:8080 \
         $(imageName):$(Build.BuildId)
 
       echo "Waiting for application to become healthy..."
 
       for attempt in $(seq 1 30); do
-        if curl --fail --silent http://localhost:8080/health; then
+        if curl --fail --silent http://localhost:18080/health; then
           echo ""
           echo "Application health check passed."
           exit 0
