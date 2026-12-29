@@ -35,6 +35,7 @@ steps:
   # Step 4: Run and validate the application
   - script: |
       set -e
+      docker rm -f $(containerName) || true
 
       docker run -d \
         --name $(containerName) \
