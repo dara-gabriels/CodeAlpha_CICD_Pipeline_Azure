@@ -11,6 +11,10 @@ pool:
 
 variables:
   acrLoginServer: daracodealphaacr.azurecr.io
+  acrName: daracodealphaacr
+  resourceGroup: rg-codealpha-cicd
+  aciName: aci-codealpha-webserver
+  dnsLabel: daracodealpha-web
   imageName: codealpha-cicd-webserver
   fullImageName: $(acrLoginServer)/$(imageName)
   containerName: cicd-pipeline-test
@@ -76,3 +80,31 @@ steps:
       tags: |
         $(Build.BuildId)
         latest
+
+  # Step 7: Deploy container to Azure Container Instances (ACI)
+  - task: AzureCLI@2
+    displayName: 'Deploy to Azure Container Instances'
+    inputs:
+      azureSubscription: 'sc-codealpha-arm'
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        set -e
+        ACR_PASSWORD=$(az acr credential show --name $(acrName) --query "passwords[0].value" -o tsv)
+
+        az container create \
+          --resource-group $(resourceGroup) \
+          --name $(aciName) \
+          --image $(fullImageName):$(Build.BuildId) \
+          --os-type Linux \
+          --cpu 1 \
+          --memory 1 \
+          --registry-login-server $(acrLoginServer) \
+          --registry-username $(acrName) \
+          --registry-password "$ACR_PASSWORD" \
+          --dns-name-label $(dnsLabel) \
+          --ports 8080 \
+          --protocol TCP
+
+        FQDN=$(az container show --resource-group $(resourceGroup) --name $(aciName) --query ipAddress.fqdn -o tsv)
+        echo "Live URL: http://$FQDN:8080"
